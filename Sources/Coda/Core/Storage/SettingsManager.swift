@@ -142,6 +142,7 @@ final class SettingsManager: ObservableObject {
         static let mixWithOtherApps = "settings.mixWithOtherApps"
         static let shakeToRotate = "settings.shakeToRotate"
         static let lockScreenLyrics = "settings.lockScreenLyrics"
+        static let lyricsLiveActivity = "settings.lyricsLiveActivity"
         #endif
         static let desktopLyricsCentered = "settings.desktopLyricsCentered"
         static let mainWindowAmbientBackground = "settings.showMainWindowAmbientBackground"
@@ -334,6 +335,18 @@ final class SettingsManager: ObservableObject {
             if !lockScreenLyrics { NowPlayingManager.shared.clearLockScreenLyric() }
         }
     }
+
+    /// Show a Live Activity card with the lyric line and the song; tapping it
+    /// opens the app. Separate from `lockScreenLyrics`, which rewrites the
+    /// system now-playing text.
+    @Published var lyricsLiveActivity: Bool {
+        didSet {
+            UserDefaults.standard.set(lyricsLiveActivity, forKey: Keys.lyricsLiveActivity)
+            if !lyricsLiveActivity {
+                if #available(iOS 16.2, *) { LyricsLiveActivity.end() }
+            }
+        }
+    }
     #endif
 
     /// Lock the desktop-lyrics capsule to the horizontal centre of the screen
@@ -408,6 +421,8 @@ final class SettingsManager: ObservableObject {
         shakeToRotate = defaults.bool(forKey: Keys.shakeToRotate)
         lockScreenLyrics =
             defaults.object(forKey: Keys.lockScreenLyrics) as? Bool ?? true
+        lyricsLiveActivity =
+            defaults.object(forKey: Keys.lyricsLiveActivity) as? Bool ?? true
         #endif
         desktopLyricsCentered = defaults.object(forKey: Keys.desktopLyricsCentered) as? Bool ?? false
         defaults.set(false, forKey: Keys.mainWindowAmbientBackground)
