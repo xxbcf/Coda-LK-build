@@ -12,6 +12,13 @@ final class NowPlayingManager {
     private var playbackStateCancellables: Set<AnyCancellable> = []
     private var info: [String: Any] = [:]
 
+    /// The real title/artist of the current track. The lock-screen lyric line
+    /// overwrites the title in `info`, so the originals live here to restore.
+    private var baseTitle: String = ""
+    private var baseArtist: String = ""
+    /// The lyric line currently written into `info`, to skip needless pushes.
+    private var currentLyricLine: String?
+
     private init() {}
 
     func attach(to player: PlayerService) {
@@ -143,6 +150,10 @@ final class NowPlayingManager {
             // complete now-playing app (best-effort hardening for #36/#40).
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
+        baseTitle = track.name
+        baseArtist = track.artistNames
+        currentLyricLine = nil
+        applyLockScreenLyric(at: 0)
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = .playing
         refreshLikeState()
@@ -167,14 +178,52 @@ final class NowPlayingManager {
     func updateElapsed(_ elapsed: TimeInterval, rate: Double) {
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = elapsed
         info[MPNowPlayingInfoPropertyPlaybackRate] = rate
+        applyLockScreenLyric(at: elapsed)
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = rate > 0 ? .playing : .paused
+    }
+
+    /// iOS has no public scrolling-lyric surface, so the current line is written
+    /// into the now-playing title, and the second line carries "title - artist"
+    /// so the song stays identifiable while the lyric is showing.
+    private func applyLockScreenLyric(at elapsed: TimeInterval) {
+        guard SettingsManager.shared.lockScreenLyrics else {
+            if currentLyricLine != nil {
+                info[MPMediaItemPropertyTitle] = baseTitle
+                info[MPMediaItemPropertyArtist] = baseArtist
+                currentLyricLine = nil
+            }
+            return
+        }
+        guard let player, !baseTitle.isEmpty else { return }
+        guard let lyrics = player.lyrics, !lyrics.isEmpty else { return }
+        let time = elapsed + player.lyricsTimeOffset
+        guard let index = lyrics.activeIndex(at: time) else { return }
+        let lines = lyrics.synchronizedLines
+        guard index < lines.count else { return }
+        let text = lines[index].text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text != currentLyricLine else { return }
+        currentLyricLine = text
+        info[MPMediaItemPropertyTitle] = text
+        info[MPMediaItemPropertyArtist] = "\(baseTitle) - \(baseArtist)"
+    }
+
+    /// Puts the plain title/artist back, e.g. when the lyric setting is turned off.
+    func clearLockScreenLyric() {
+        currentLyricLine = nil
+        guard !baseTitle.isEmpty else { return }
+        info[MPMediaItemPropertyTitle] = baseTitle
+        info[MPMediaItemPropertyArtist] = baseArtist
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 
     func clear() {
         artworkTask?.cancel()
         artworkTask = nil
         info = [:]
+        baseTitle = ""
+        baseArtist = ""
+        currentLyricLine = nil
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         MPNowPlayingInfoCenter.default().playbackState = .stopped
         MPRemoteCommandCenter.shared().likeCommand.isActive = false
