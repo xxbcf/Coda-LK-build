@@ -141,6 +141,7 @@ final class SettingsManager: ObservableObject {
         static let keepNowPlayingAwake = "settings.keepNowPlayingAwake"
         static let mixWithOtherApps = "settings.mixWithOtherApps"
         static let shakeToRotate = "settings.shakeToRotate"
+        static let lockScreenLyrics = "settings.lockScreenLyrics"
         #endif
         static let desktopLyricsCentered = "settings.desktopLyricsCentered"
         static let mainWindowAmbientBackground = "settings.showMainWindowAmbientBackground"
@@ -324,6 +325,15 @@ final class SettingsManager: ObservableObject {
     @Published var shakeToRotate: Bool {
         didSet { UserDefaults.standard.set(shakeToRotate, forKey: Keys.shakeToRotate) }
     }
+
+    /// Write the current lyric line into the now-playing title so it shows on
+    /// the lock screen and the car display; the second line keeps "title - artist".
+    @Published var lockScreenLyrics: Bool {
+        didSet {
+            UserDefaults.standard.set(lockScreenLyrics, forKey: Keys.lockScreenLyrics)
+            if !lockScreenLyrics { NowPlayingManager.shared.clearLockScreenLyric() }
+        }
+    }
     #endif
 
     /// Lock the desktop-lyrics capsule to the horizontal centre of the screen
@@ -396,6 +406,8 @@ final class SettingsManager: ObservableObject {
         keepNowPlayingAwake = defaults.bool(forKey: Keys.keepNowPlayingAwake)
         mixWithOtherApps = defaults.bool(forKey: Keys.mixWithOtherApps)
         shakeToRotate = defaults.bool(forKey: Keys.shakeToRotate)
+        lockScreenLyrics =
+            defaults.object(forKey: Keys.lockScreenLyrics) as? Bool ?? true
         #endif
         desktopLyricsCentered = defaults.object(forKey: Keys.desktopLyricsCentered) as? Bool ?? false
         defaults.set(false, forKey: Keys.mainWindowAmbientBackground)
