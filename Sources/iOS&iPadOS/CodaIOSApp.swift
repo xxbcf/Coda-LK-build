@@ -98,13 +98,11 @@ struct CodaPlayPauseIntent: AudioPlaybackIntent {
 
 struct CodaAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        [
-            AppShortcut(intent: CodaPlayIntent(), phrases: ["用 \(.applicationName) 播放"],
-                        shortTitle: "播放", systemImageName: "play.fill"),
-            AppShortcut(intent: CodaPauseIntent(), phrases: ["用 \(.applicationName) 暂停"],
-                        shortTitle: "暂停", systemImageName: "pause.fill"),
-            AppShortcut(intent: CodaPlayPauseIntent(), phrases: ["用 \(.applicationName) 播放暂停"],
-                        shortTitle: "播放/暂停", systemImageName: "playpause.fill"),
-        ]
+        AppShortcut(intent: CodaPlayIntent(), phrases: ["用 \(.applicationName) 播放"],
+                    shortTitle: "播放", systemImageName: "play.fill")
+        AppShortcut(intent: CodaPauseIntent(), phrases: ["用 \(.applicationName) 暂停"],
+                    shortTitle: "暂停", systemImageName: "pause.fill")
+        AppShortcut(intent: CodaPlayPauseIntent(), phrases: ["用 \(.applicationName) 播放暂停"],
+                    shortTitle: "播放/暂停", systemImageName: "playpause.fill")
     }
 }
