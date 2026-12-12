@@ -34,6 +34,8 @@ targets:
     dependencies:
       - package: Coda
         product: CodaCore
+      - target: CodaLyricsWidget
+        embed: true
     settings:
       base:
         # CODE_SIGN_ENTITLEMENTS is deliberately NOT set here. Target-level build
@@ -46,6 +48,32 @@ targets:
           DEVELOPMENT_TEAM: 9ZGVJ862WJ
         Release:
           DEVELOPMENT_TEAM: M2DXV97G43
+  # Lock-screen / Dynamic Island lyric card. Tapping it opens the app through
+  # the coda:// scheme, which the system's own now-playing panel cannot do.
+  CodaLyricsWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ../Sources/CodaLyricsWidget
+        excludes:
+          - Info.plist
+    configFiles:
+      Debug: "../Sources/iOS&iPadOS/Config/Debug.xcconfig"
+      Release: "../Sources/iOS&iPadOS/Config/Release.xcconfig"
+    dependencies:
+      - package: Coda
+        product: CodaCore
+    settings:
+      base:
+        PRODUCT_NAME: CodaLyricsWidget
+        PRODUCT_BUNDLE_IDENTIFIER: $(CODA_BUNDLE_IDENTIFIER).widget
+        INFOPLIST_FILE: ../Sources/CodaLyricsWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: ""
+        IPHONEOS_DEPLOYMENT_TARGET: "16.2"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        ENABLE_PREVIEWS: NO
   CodaIOSCoreTests:
     type: bundle.unit-test
     platform: iOS
