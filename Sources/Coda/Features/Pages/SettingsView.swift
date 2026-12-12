@@ -90,6 +90,16 @@ struct SettingsView: View {
                     }
                     .accessibilityLabel("锁屏歌词")
                     .accessibilityHint("把当前歌词显示在锁屏和车载屏幕上")
+                    Toggle(isOn: $settings.lyricsLiveActivity) {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                            Text("锁屏实时活动")
+                            Text("在锁屏和灵动岛单独显示一张歌词卡片，点歌词可打开 Coda")
+                                .font(Theme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityLabel("锁屏实时活动")
+                    .accessibilityHint("在锁屏和灵动岛显示可点击的歌词卡片")
                     if UIDevice.current.userInterfaceIdiom == .phone {
                         Toggle(isOn: $settings.shakeToRotate) {
                             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
