@@ -1,4 +1,5 @@
 import SwiftUI
+import AppIntents
 import CodaCore
 
 @main
@@ -55,5 +56,53 @@ extension CarPlaySceneDelegate {
         didDisconnect interfaceController: CPInterfaceController
     ) {
         CarPlayConnector.shared.didDisconnect()
+    }
+}
+
+// MARK: - Shortcuts
+
+/// Play / pause from Shortcuts, so an automation (connecting to CarPlay or to
+/// the car's Bluetooth, say) can start the music without opening the app.
+struct CodaPlayIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "播放"
+    static let description = IntentDescription("继续播放 Coda 里当前这首歌。")
+    static let openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { CodaIntentBridge.play() }
+        return .result()
+    }
+}
+
+struct CodaPauseIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "暂停"
+    static let description = IntentDescription("暂停 Coda 正在播放的歌。")
+    static let openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { CodaIntentBridge.pause() }
+        return .result()
+    }
+}
+
+struct CodaPlayPauseIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "播放/暂停"
+    static let description = IntentDescription("在 Coda 里切换播放与暂停。")
+    static let openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { CodaIntentBridge.toggle() }
+        return .result()
+    }
+}
+
+struct CodaAppShortcuts: AppShortcutsProvider {
+    static var appShortcuts: AppShortcut {
+        AppShortcut(intent: CodaPlayIntent(), phrases: ["用 \(.applicationName) 播放"],
+                    shortTitle: "播放", systemImageName: "play.fill")
+        AppShortcut(intent: CodaPauseIntent(), phrases: ["用 \(.applicationName) 暂停"],
+                    shortTitle: "暂停", systemImageName: "pause.fill")
+        AppShortcut(intent: CodaPlayPauseIntent(), phrases: ["用 \(.applicationName) 播放暂停"],
+                    shortTitle: "播放/暂停", systemImageName: "playpause.fill")
     }
 }
