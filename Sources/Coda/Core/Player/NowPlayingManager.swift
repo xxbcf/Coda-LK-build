@@ -154,6 +154,7 @@ final class NowPlayingManager {
         baseArtist = track.artistNames
         currentLyricLine = nil
         applyLockScreenLyric(at: 0)
+        updateLyricsLiveActivity(at: 0)
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = .playing
         refreshLikeState()
@@ -179,8 +180,35 @@ final class NowPlayingManager {
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = elapsed
         info[MPNowPlayingInfoPropertyPlaybackRate] = rate
         applyLockScreenLyric(at: elapsed)
+        updateLyricsLiveActivity(at: elapsed)
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = rate > 0 ? .playing : .paused
+    }
+
+    /// The lyric line that belongs to `elapsed`, or nil when there is none.
+    private func lyricText(at elapsed: TimeInterval) -> String? {
+        guard let player, !baseTitle.isEmpty else { return nil }
+        guard let lyrics = player.lyrics, !lyrics.isEmpty else { return nil }
+        let time = elapsed + player.lyricsTimeOffset
+        guard let index = lyrics.activeIndex(at: time) else { return nil }
+        let lines = lyrics.synchronizedLines
+        guard index < lines.count else { return nil }
+        let text = lines[index].text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? nil : text
+    }
+
+    /// Pushes the current line to the Live Activity card, whose tap opens the app.
+    private func updateLyricsLiveActivity(at elapsed: TimeInterval) {
+        #if os(iOS)
+        if #available(iOS 16.2, *) {
+            LyricsLiveActivity.update(
+                line: lyricText(at: elapsed) ?? "",
+                title: baseTitle,
+                artist: baseArtist,
+                isPlaying: player?.isPlaying ?? false
+            )
+        }
+        #endif
     }
 
     /// iOS has no public scrolling-lyric surface, so the current line is written
@@ -224,6 +252,11 @@ final class NowPlayingManager {
         baseTitle = ""
         baseArtist = ""
         currentLyricLine = nil
+        #if os(iOS)
+        if #available(iOS 16.2, *) {
+            LyricsLiveActivity.end()
+        }
+        #endif
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         MPNowPlayingInfoCenter.default().playbackState = .stopped
         MPRemoteCommandCenter.shared().likeCommand.isActive = false
