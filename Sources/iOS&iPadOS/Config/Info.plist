@@ -4,6 +4,24 @@
 <dict>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
+    <!-- Lock-screen / Dynamic Island lyric card. The card itself is a Live
+         Activity; tapping it opens the app via the coda:// scheme below,
+         which the system now-playing panel cannot do. -->
+    <key>NSSupportsLiveActivities</key>
+    <true/>
+    <key>NSSupportsLiveActivitiesFrequentUpdates</key>
+    <true/>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>coda</string>
+            </array>
+        </dict>
+    </array>
     <!-- An empty UILaunchScreen opts the app into native full-screen rendering
          on every device. It MUST be declared explicitly here: the
          INFOPLIST_KEY_UILaunchScreen_Generation build setting produced a
