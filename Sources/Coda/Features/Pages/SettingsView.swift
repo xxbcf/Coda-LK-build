@@ -80,6 +80,16 @@ struct SettingsView: View {
                     }
                     .accessibilityLabel("允许与其他应用同时播放")
                     .accessibilityHint("锁屏、控制中心与车载将不显示播放的歌曲")
+                    Toggle(isOn: $settings.lockScreenLyrics) {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                            Text("锁屏歌词")
+                            Text("把当前歌词显示在锁屏和车载屏幕上，第二行为「歌名 - 歌手」")
+                                .font(Theme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityLabel("锁屏歌词")
+                    .accessibilityHint("把当前歌词显示在锁屏和车载屏幕上")
                     if UIDevice.current.userInterfaceIdiom == .phone {
                         Toggle(isOn: $settings.shakeToRotate) {
                             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
