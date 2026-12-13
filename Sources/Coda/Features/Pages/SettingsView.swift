@@ -53,6 +53,43 @@ struct SettingsView: View {
 
                 CustomSourcesSection(presentation: customSourcesPresentation)
 
+                Section {
+                    Toggle(isOn: $settings.autoPreferSource) {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                            Text("播放时自动优选音源")
+                            Text("每首歌开始时比对官方音源与自定义音源，能提供更高音质就自动切换")
+                                .font(Theme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityLabel("播放时自动优选音源")
+                    Picker(selection: $settings.audioQuality) {
+                        ForEach(AudioQuality.allCases) { quality in
+                            Text(quality.displayName).tag(quality)
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                            Text("音质")
+                            Text("官方音源请求的音质档位")
+                                .font(Theme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Toggle(isOn: $settings.alwaysHighestAudioQuality) {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                            Text("总是最高音质")
+                            Text("每首歌都请求当前音源能给出的最高档位")
+                                .font(Theme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityLabel("总是最高音质")
+                } header: {
+                    Text("音源与音质")
+                } footer: {
+                    Text("手动挑选某个音源：在播放页底部工具栏点「音源」按钮，可看到官方各档音质与每个自定义音源的结果。")
+                }
+
                 #if os(iOS)
                 Section("杂项") {
                     Picker("主题", selection: $settings.appearance) {
@@ -93,13 +130,26 @@ struct SettingsView: View {
                     Toggle(isOn: $settings.lyricsLiveActivity) {
                         VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
                             Text("锁屏实时活动")
-                            Text("在锁屏和灵动岛单独显示一张歌词卡片，点歌词可打开 Coda")
+                            Text("在锁屏和灵动岛显示一张小卡片，点击卡片可打开 Coda")
                                 .font(Theme.Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .accessibilityLabel("锁屏实时活动")
-                    .accessibilityHint("在锁屏和灵动岛显示可点击的歌词卡片")
+                    .accessibilityHint("在锁屏和灵动岛显示可点击的卡片")
+                    if settings.lyricsLiveActivity {
+                        TextField("左侧图标（SF Symbol 名称）", text: $settings.liveActivityIcon)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityLabel("左侧图标名称")
+                        VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                            Text("填 SF Symbol 名称，例如 music.note、car.fill、waveform")
+                                .font(Theme.Typography.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        TextField("右侧文字", text: $settings.liveActivityText)
+                            .accessibilityLabel("右侧文字")
+                    }
                     if UIDevice.current.userInterfaceIdiom == .phone {
                         Toggle(isOn: $settings.shakeToRotate) {
                             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
