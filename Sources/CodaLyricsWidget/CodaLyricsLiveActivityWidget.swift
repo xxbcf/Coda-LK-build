@@ -17,6 +17,9 @@ struct CodaLyricsLiveActivityWidget: Widget {
         ActivityConfiguration(for: CodaLyricsAttributes.self) { context in
             LockScreenCard(state: context.state)
                 .widgetURL(codaOpenURL)
+                // A light tint over the system's own material keeps the card in
+                // the same frosted-glass family as the notifications below it.
+                .activityBackgroundTint(Color.white.opacity(0.10))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.center) {
@@ -60,20 +63,21 @@ struct CodaLyricsLiveActivityWidget: Widget {
     }
 }
 
-/// Plain icon + label, so the card stays quiet next to the system's own
-/// now-playing panel. No explicit background tint: the system's translucent
-/// styling then matches notifications instead of the old opaque black.
+/// Fixed mark on the left, the custom label pushed to the right edge. No lyric
+/// and no song name, so the card stays quiet next to the system's own
+/// now-playing panel.
 private struct LockScreenCard: View {
     let state: CodaLyricsAttributes.ContentState
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image(systemName: symbol)
                 .font(.title3)
+            Spacer(minLength: 8)
             Text(label)
                 .font(.headline)
                 .lineLimit(1)
-            Spacer(minLength: 0)
+                .multilineTextAlignment(.trailing)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
