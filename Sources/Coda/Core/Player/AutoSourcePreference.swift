@@ -28,7 +28,8 @@ final class AutoSourcePreference {
             task?.cancel()
             task = nil
         }
-        guard SettingsManager.shared.autoPreferSource, let trackID, trackID != evaluatedTrackID,
+        guard SettingsManager.shared.playbackSourceMode == .automatic,
+              SettingsManager.shared.autoPreferSource, let trackID, trackID != evaluatedTrackID,
               served != nil, let track = player.currentTrack, track.id == trackID,
               player.currentUnblockSourceID == nil, !player.playsDownloadedCopy,
               DownloadManager.shared.network.connected, CustomSourceStore.shared.hasEnabledSources else { return }
