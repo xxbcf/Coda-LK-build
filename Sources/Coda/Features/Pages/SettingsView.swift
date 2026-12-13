@@ -30,6 +30,17 @@ struct SettingsView: View {
         #endif
     }
 
+    private var sourceModeHint: String {
+        switch settings.playbackSourceMode {
+        case .automatic:
+            return String(localized: "先问官方，再比对自定义音源，能提供更高音质就自动切换")
+        case .officialOnly:
+            return String(localized: "只用平台自己的播放地址，不查询任何自定义音源")
+        case .customOnly:
+            return String(localized: "只用你导入的自定义音源，找不到可用地址才退回官方")
+        }
+    }
+
     var body: some View {
         // Login and custom-source sheets hang off this plain container, not the Form:
         // a sheet on the Form is rebuilt when iOS snapshots the app on the way to
@@ -54,15 +65,32 @@ struct SettingsView: View {
                 CustomSourcesSection(presentation: customSourcesPresentation)
 
                 Section {
-                    Toggle(isOn: $settings.autoPreferSource) {
+                    Picker(selection: $settings.playbackSourceMode) {
+                        ForEach(PlaybackSourceMode.allCases) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    } label: {
                         VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
-                            Text("播放时自动优选音源")
-                            Text("每首歌开始时比对官方音源与自定义音源，能提供更高音质就自动切换")
+                            Text("播放源")
+                            Text(sourceModeHint)
                                 .font(Theme.Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .accessibilityLabel("播放时自动优选音源")
+                    .accessibilityLabel("播放源")
+
+                    if settings.playbackSourceMode == .automatic {
+                        Toggle(isOn: $settings.autoPreferSource) {
+                            VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
+                                Text("播放时自动优选音源")
+                                Text("每首歌开始时比对官方音源与自定义音源，能提供更高音质就自动切换")
+                                    .font(Theme.Typography.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityLabel("播放时自动优选音源")
+                    }
+
                     Picker(selection: $settings.audioQuality) {
                         ForEach(AudioQuality.allCases) { quality in
                             Text(quality.displayName).tag(quality)
@@ -85,9 +113,9 @@ struct SettingsView: View {
                     }
                     .accessibilityLabel("总是最高音质")
                 } header: {
-                    Text("音源与音质")
+                    Text("播放源与音质")
                 } footer: {
-                    Text("手动挑选某个音源：在播放页底部工具栏点「音源」按钮，可看到官方各档音质与每个自定义音源的结果。")
+                    Text("「仅官方源」只用平台自己的播放地址；「仅自定义源」优先用你导入的音源，找不到才退回官方；「自动」先问官方，再比对自定义音源，能提供更高音质就切换。")
                 }
 
                 #if os(iOS)
@@ -138,17 +166,13 @@ struct SettingsView: View {
                     .accessibilityLabel("锁屏实时活动")
                     .accessibilityHint("在锁屏和灵动岛显示可点击的卡片")
                     if settings.lyricsLiveActivity {
-                        TextField("左侧图标（SF Symbol 名称）", text: $settings.liveActivityIcon)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .accessibilityLabel("左侧图标名称")
+                        TextField("右侧文字", text: $settings.liveActivityText)
+                            .accessibilityLabel("右侧文字")
                         VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
-                            Text("填 SF Symbol 名称，例如 music.note、car.fill、waveform")
+                            Text("卡片左侧固定为音符图标，右侧显示这段文字")
                                 .font(Theme.Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        TextField("右侧文字", text: $settings.liveActivityText)
-                            .accessibilityLabel("右侧文字")
                     }
                     if UIDevice.current.userInterfaceIdiom == .phone {
                         Toggle(isOn: $settings.shakeToRotate) {
