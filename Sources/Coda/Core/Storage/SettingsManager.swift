@@ -39,6 +39,23 @@ enum AudioQuality: String, CaseIterable, Identifiable {
     }
 }
 
+/// Where playback should be fetched from. Official is the track platform's own
+/// stream (quality limited by the account); custom means the imported sources.
+enum PlaybackSourceMode: String, CaseIterable, Identifiable {
+    case automatic
+    case officialOnly
+    case customOnly
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .automatic: return String(localized: "自动")
+        case .officialOnly: return String(localized: "仅官方源")
+        case .customOnly: return String(localized: "仅自定义源")
+        }
+    }
+}
 /// Downloads come from custom sources, which offer only the unified tiers.
 enum DownloadQuality: String, CaseIterable, Identifiable {
     case followPlayback
@@ -187,6 +204,12 @@ final class SettingsManager: ObservableObject {
     /// song starts, and moves to a custom source that serves a higher tier.
     @Published var autoPreferSource: Bool {
         didSet { UserDefaults.standard.set(autoPreferSource, forKey: Keys.autoPreferSource) }
+    }
+
+    /// Which side answers first: the platform's own stream, the imported
+    /// sources, or both (official first, then a higher-tier custom source).
+    @Published var playbackSourceMode: PlaybackSourceMode {
+        didSet { UserDefaults.standard.set(playbackSourceMode.rawValue, forKey: Keys.playbackSourceMode) }
     }
 
     @Published var enableAudioCache: Bool {
