@@ -80,6 +80,7 @@ struct NowPlayingView: View {
     @State private var iPadPanel: IPadPanel = .lyrics
     @State private var iPadComments: SongCommentsStore?
     @State private var playlistTrack: Track?
+    @State private var showsSourcePicker = false
 
     var body: some View {
         GeometryReader { geo in
@@ -142,6 +143,13 @@ struct NowPlayingView: View {
             iPadComments = iPadPanel == .comments
                 ? player.currentTrack.map { SongCommentsStore(trackID: $0.id) } : nil
         }
+        #if os(iOS)
+        .sheet(isPresented: $showsSourcePicker) {
+            if let track = player.currentTrack {
+                PlaybackSourcePicker(track: track)
+            }
+        }
+        #endif
         #if os(macOS)
         .onExitCommand {
             close()
@@ -724,8 +732,16 @@ struct NowPlayingView: View {
         HStack(spacing: 0) {
             CurrentPlaybackDeviceButton()
                 .layoutPriority(-1)
+            NowPlayingQualityControl()
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(-1)
             Spacer(minLength: 12)
             HStack(spacing: Theme.Spacing.small) {
+                iPadPanelButton("antenna.radiowaves.left.and.right", label: "音源", selected: false) {
+                    showsSourcePicker = true
+                }
+                .disabled(player.currentTrack == nil)
+                .accessibilityIdentifier("portraitSourcePicker")
                 iPadPanelButton("text.bubble", label: "歌曲评论", selected: iPadPanel == .comments && playlistTrack == nil) {
                     if let track = player.currentTrack, iPadComments?.trackID != track.id {
                         iPadComments = SongCommentsStore(trackID: track.id)
