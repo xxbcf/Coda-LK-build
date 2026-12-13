@@ -143,8 +143,8 @@ final class SettingsManager: ObservableObject {
         static let shakeToRotate = "settings.shakeToRotate"
         static let lockScreenLyrics = "settings.lockScreenLyrics"
         static let lyricsLiveActivity = "settings.lyricsLiveActivity"
-        static let liveActivityIcon = "settings.liveActivityIcon"
         static let liveActivityText = "settings.liveActivityText"
+        static let playbackSourceMode = "settings.playbackSourceMode"
         #endif
         static let desktopLyricsCentered = "settings.desktopLyricsCentered"
         static let mainWindowAmbientBackground = "settings.showMainWindowAmbientBackground"
@@ -350,16 +350,6 @@ final class SettingsManager: ObservableObject {
         }
     }
 
-    /// SF Symbol name for the left side of the Live Activity card.
-    @Published var liveActivityIcon: String {
-        didSet {
-            UserDefaults.standard.set(liveActivityIcon, forKey: Keys.liveActivityIcon)
-            if #available(iOS 16.2, *) {
-                LyricsLiveActivity.refresh(isPlaying: PlayerService.shared.isPlaying)
-            }
-        }
-    }
-
     /// Text for the right side of the Live Activity card.
     @Published var liveActivityText: String {
         didSet {
@@ -402,6 +392,8 @@ final class SettingsManager: ObservableObject {
         audioQuality = defaults.string(forKey: Keys.quality).flatMap(AudioQuality.init) ?? .exhigh
         alwaysHighestAudioQuality = defaults.bool(forKey: Keys.highestQuality)
         autoPreferSource = defaults.bool(forKey: Keys.autoPreferSource)
+        playbackSourceMode = defaults.string(forKey: Keys.playbackSourceMode)
+            .flatMap(PlaybackSourceMode.init(rawValue:)) ?? .automatic
         downloadQuality = defaults.string(forKey: Keys.downloadQuality).flatMap(DownloadQuality.init) ?? .followPlayback
         enableAudioCache = defaults.object(forKey: Keys.enableAudioCache) as? Bool ?? true
         // A size somebody chose stays chosen; the untouched default becomes automatic.
@@ -445,7 +437,6 @@ final class SettingsManager: ObservableObject {
             defaults.object(forKey: Keys.lockScreenLyrics) as? Bool ?? true
         lyricsLiveActivity =
             defaults.object(forKey: Keys.lyricsLiveActivity) as? Bool ?? true
-        liveActivityIcon = defaults.string(forKey: Keys.liveActivityIcon) ?? "music.note"
         liveActivityText = defaults.string(forKey: Keys.liveActivityText) ?? "Coda"
         #endif
         desktopLyricsCentered = defaults.object(forKey: Keys.desktopLyricsCentered) as? Bool ?? false
