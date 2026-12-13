@@ -15,35 +15,16 @@ private let codaOpenURL = URL(string: "coda://now-playing")
 struct CodaLyricsLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: CodaLyricsAttributes.self) { context in
-            LockScreenLyricsView(state: context.state)
+            LockScreenCard(state: context.state)
                 .widgetURL(codaOpenURL)
-                .activityBackgroundTint(Color.black.opacity(0.45))
-                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
-                        .font(.title3)
-                        .foregroundStyle(.tint)
-                        .padding(.leading, 4)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    if let url = codaOpenURL {
-                        Link(destination: url) {
-                            Image(systemName: "arrow.up.forward.app")
-                                .font(.title3)
-                        }
-                        .padding(.trailing, 4)
-                    }
-                }
                 DynamicIslandExpandedRegion(.center) {
-                    VStack(spacing: 2) {
-                        Text(display(context.state.line, fallback: context.state.title))
-                            .font(.headline)
-                            .lineLimit(1)
-                        Text("\(context.state.title) - \(context.state.artist)")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Image(systemName: symbol(context.state.icon))
+                            .font(.body)
+                        Text(label(context.state.text))
+                            .font(.subheadline)
                             .lineLimit(1)
                     }
                 }
@@ -57,45 +38,54 @@ struct CodaLyricsLiveActivityWidget: Widget {
                     }
                 }
             } compactLeading: {
-                Image(systemName: context.state.isPlaying ? "music.note" : "pause.fill")
+                Image(systemName: symbol(context.state.icon))
             } compactTrailing: {
-                Text(display(context.state.line, fallback: context.state.title))
+                Text(label(context.state.text))
                     .font(.caption2)
                     .lineLimit(1)
                     .frame(maxWidth: 76)
             } minimal: {
-                Image(systemName: context.state.isPlaying ? "music.note" : "pause.fill")
+                Image(systemName: symbol(context.state.icon))
             }
             .widgetURL(codaOpenURL)
-            .keylineTint(.accentColor)
         }
     }
 
-    private func display(_ line: String, fallback: String) -> String {
-        line.isEmpty ? fallback : line
+    private func symbol(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "music.note" : name
+    }
+
+    private func label(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Coda" : text
     }
 }
 
-private struct LockScreenLyricsView: View {
+/// Plain icon + label, so the card stays quiet next to the system's own
+/// now-playing panel. No explicit background tint: the system's translucent
+/// styling then matches notifications instead of the old opaque black.
+private struct LockScreenCard: View {
     let state: CodaLyricsAttributes.ContentState
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(state.line.isEmpty ? state.title : state.line)
-                    .font(.headline)
-                    .lineLimit(2)
-                Text("\(state.title) - \(state.artist)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: state.isPlaying ? "waveform" : "pause.fill")
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
                 .font(.title3)
-                .foregroundStyle(.tint)
+            Text(label)
+                .font(.headline)
+                .lineLimit(1)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
+    }
+
+    private var symbol: String {
+        let name = state.icon.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "music.note" : name
+    }
+
+    private var label: String {
+        let text = state.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? "Coda" : text
     }
 }
