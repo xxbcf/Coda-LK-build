@@ -201,12 +201,7 @@ final class NowPlayingManager {
     private func updateLyricsLiveActivity(at elapsed: TimeInterval) {
         #if os(iOS)
         if #available(iOS 16.2, *) {
-            LyricsLiveActivity.update(
-                line: lyricText(at: elapsed) ?? "",
-                title: baseTitle,
-                artist: baseArtist,
-                isPlaying: player?.isPlaying ?? false
-            )
+            LyricsLiveActivity.update(isPlaying: player?.isPlaying ?? false)
         }
         #endif
     }
