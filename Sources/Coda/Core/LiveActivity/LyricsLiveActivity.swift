@@ -3,45 +3,44 @@ import Foundation
 #if os(iOS) && canImport(ActivityKit)
 import ActivityKit
 
-/// Keeps a Live Activity in step with playback: the current lyric line on the
-/// lock screen and in the Dynamic Island. Tapping the card opens the app
-/// (URL scheme `coda://`), which the system's own now-playing card cannot do.
+/// Keeps the Live Activity card alive while something is playing. The card is
+/// deliberately plain — an icon and a label — and tapping it opens the app
+/// through the coda:// scheme, which the system now-playing panel cannot do.
 @available(iOS 16.2, *)
 @MainActor
 enum LyricsLiveActivity {
     private static var current: Activity<CodaLyricsAttributes>?
-    private static var lastLine: String = ""
     private static var lastPlaying: Bool?
 
-    static func update(line: String, title: String, artist: String, isPlaying: Bool) {
+    static func update(isPlaying: Bool) {
         guard SettingsManager.shared.lyricsLiveActivity else {
             end()
             return
         }
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else {
-            return
-        }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+
         let content = ActivityContent(
             state: CodaLyricsAttributes.ContentState(
-                line: line, title: title, artist: artist, isPlaying: isPlaying),
+                icon: SettingsManager.shared.liveActivityIcon,
+                text: SettingsManager.shared.liveActivityText,
+                isPlaying: isPlaying
+            ),
             staleDate: nil
         )
 
         if let activity = current {
-            // Only push when something visible changed: a lyric change or a
-            // play/pause flip. The player ticks several times a second.
-            guard line != lastLine || isPlaying != lastPlaying else { return }
-            lastLine = line
+            // The player ticks several times a second; the card only shows an
+            // icon and a label, so a play/pause flip is the only real change.
+            guard isPlaying != lastPlaying else { return }
             lastPlaying = isPlaying
             Task { await activity.update(content) }
             return
         }
 
-        lastLine = line
         lastPlaying = isPlaying
         do {
             current = try Activity.request(
-                attributes: CodaLyricsAttributes(appName: "Coda"),
+                attributes: CodaLyricsAttributes(appName: SettingsManager.shared.liveActivityText),
                 content: content,
                 pushType: nil
             )
@@ -50,10 +49,25 @@ enum LyricsLiveActivity {
         }
     }
 
-    /// Ends the card. Called when playback stops, the song is cleared, or the
-    /// setting is switched off.
+    /// Re-pushes the card after the icon or label settings change.
+    static func refresh(isPlaying: Bool) {
+        guard SettingsManager.shared.lyricsLiveActivity else { return }
+        let content = ActivityContent(
+            state: CodaLyricsAttributes.ContentState(
+                icon: SettingsManager.shared.liveActivityIcon,
+                text: SettingsManager.shared.liveActivityText,
+                isPlaying: isPlaying
+            ),
+            staleDate: nil
+        )
+        lastPlaying = isPlaying
+        if let activity = current {
+            Task { await activity.update(content) }
+        }
+    }
+
+    /// Ends the card. Called when playback is cleared or the setting is off.
     static func end() {
-        lastLine = ""
         lastPlaying = nil
         if let activity = current {
             current = nil
