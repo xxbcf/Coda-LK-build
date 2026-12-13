@@ -9,6 +9,8 @@ import ActivityKit
 @available(iOS 16.2, *)
 @MainActor
 enum LyricsLiveActivity {
+    /// The card always carries the same mark on its left side.
+    private static let fixedIcon = "music.note"
     private static var current: Activity<CodaLyricsAttributes>?
     private static var lastPlaying: Bool?
 
@@ -21,7 +23,7 @@ enum LyricsLiveActivity {
 
         let content = ActivityContent(
             state: CodaLyricsAttributes.ContentState(
-                icon: SettingsManager.shared.liveActivityIcon,
+                icon: Self.fixedIcon,
                 text: SettingsManager.shared.liveActivityText,
                 isPlaying: isPlaying
             ),
@@ -49,12 +51,12 @@ enum LyricsLiveActivity {
         }
     }
 
-    /// Re-pushes the card after the icon or label settings change.
+    /// Re-pushes the card after the label setting changes.
     static func refresh(isPlaying: Bool) {
         guard SettingsManager.shared.lyricsLiveActivity else { return }
         let content = ActivityContent(
             state: CodaLyricsAttributes.ContentState(
-                icon: SettingsManager.shared.liveActivityIcon,
+                icon: Self.fixedIcon,
                 text: SettingsManager.shared.liveActivityText,
                 isPlaying: isPlaying
             ),
