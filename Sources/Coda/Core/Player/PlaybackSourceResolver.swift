@@ -121,6 +121,28 @@ enum PlaybackSourceResolver {
         if let known { official = known } else { official = await Self.official(track) }
         let url = official.data?.url.flatMap { track.playbackURL($0) }
         var failure = PlaybackFailure(platform: platformName(track), official: reason(official, url: url, track: track))
+        let mode = SettingsManager.shared.playbackSourceMode
+
+        // Official only: the platform's stream is the whole answer.
+        if mode == .officialOnly {
+            return Resolution(url: url, data: url == nil ? nil : official.data, failure: failure)
+        }
+
+        // Custom only: ask the imported sources before the platform's stream,
+        // so a low account tier never wins over a custom source that has the track.
+        if mode == .customOnly {
+            let replacement = await UnblockResolver.resolve(
+                track, quality: SettingsManager.shared.preferredPlaybackQuality,
+                excluding: excluded, purpose: purpose)
+            failure.sources = replacement.failures
+            if let source = replacement.source {
+                return Resolution(url: source.url, unblock: source,
+                                  attemptedSources: replacement.attemptedSources, failure: failure)
+            }
+            return Resolution(url: url, data: url == nil ? nil : official.data,
+                              attemptedSources: replacement.attemptedSources, failure: failure)
+        }
+
         if let url, official.data?.freeTrialInfo == nil {
             return Resolution(url: url, data: official.data, failure: failure)
         }
