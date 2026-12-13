@@ -143,6 +143,8 @@ final class SettingsManager: ObservableObject {
         static let shakeToRotate = "settings.shakeToRotate"
         static let lockScreenLyrics = "settings.lockScreenLyrics"
         static let lyricsLiveActivity = "settings.lyricsLiveActivity"
+        static let liveActivityIcon = "settings.liveActivityIcon"
+        static let liveActivityText = "settings.liveActivityText"
         #endif
         static let desktopLyricsCentered = "settings.desktopLyricsCentered"
         static let mainWindowAmbientBackground = "settings.showMainWindowAmbientBackground"
@@ -347,6 +349,26 @@ final class SettingsManager: ObservableObject {
             }
         }
     }
+
+    /// SF Symbol name for the left side of the Live Activity card.
+    @Published var liveActivityIcon: String {
+        didSet {
+            UserDefaults.standard.set(liveActivityIcon, forKey: Keys.liveActivityIcon)
+            if #available(iOS 16.2, *) {
+                LyricsLiveActivity.refresh(isPlaying: PlayerService.shared.isPlaying)
+            }
+        }
+    }
+
+    /// Text for the right side of the Live Activity card.
+    @Published var liveActivityText: String {
+        didSet {
+            UserDefaults.standard.set(liveActivityText, forKey: Keys.liveActivityText)
+            if #available(iOS 16.2, *) {
+                LyricsLiveActivity.refresh(isPlaying: PlayerService.shared.isPlaying)
+            }
+        }
+    }
     #endif
 
     /// Lock the desktop-lyrics capsule to the horizontal centre of the screen
@@ -423,6 +445,8 @@ final class SettingsManager: ObservableObject {
             defaults.object(forKey: Keys.lockScreenLyrics) as? Bool ?? true
         lyricsLiveActivity =
             defaults.object(forKey: Keys.lyricsLiveActivity) as? Bool ?? true
+        liveActivityIcon = defaults.string(forKey: Keys.liveActivityIcon) ?? "music.note"
+        liveActivityText = defaults.string(forKey: Keys.liveActivityText) ?? "Coda"
         #endif
         desktopLyricsCentered = defaults.object(forKey: Keys.desktopLyricsCentered) as? Bool ?? false
         defaults.set(false, forKey: Keys.mainWindowAmbientBackground)
